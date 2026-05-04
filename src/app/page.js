@@ -7,12 +7,11 @@ import HomeClient from "@/components/HomeClient";
 
 
 export default async function Home() {
-  const products = await getProducts();
 
   return (
     <div className="min-h-screen bg-white relative">
       <Navbar />
-      <HomeClient products={products} />
+      <HomeClient  />
       <Footer />
       <CartSidebar />
     </div>
