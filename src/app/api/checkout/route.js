@@ -9,7 +9,11 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import mongoose from "mongoose";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: "2023-10-16", // Latest version specify karein
+  timeout: 20000,           // Timeout limit thodi badha dein (20 seconds)
+  maxNetworkRetries: 2,     // Retries limit
+});
 
 export async function POST(req) {
   try {
@@ -74,28 +78,36 @@ export async function POST(req) {
     }
 
     // 4. Stripe Logic
-    if (paymentMethod === "card") {
-      const sessionStripe = await stripe.checkout.sessions.create({
-        payment_method_types: ["card"],
-        mode: "payment",
-        customer_email: email,
-        line_items: cart.map((item) => ({
-          price_data: {
-            currency: "pkr",
-            product_data: { name: item.name },
-            unit_amount: Math.round(item.price * 100),
-          },
-          quantity: item.quantity,
-        })),
-        success_url: `${process.env.NEXT_PUBLIC_URL}/success?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${process.env.NEXT_PUBLIC_URL}/checkout`,
-        metadata: { orderId: newOrder._id.toString() },
-      });
+  // api/checkout/route.js (Stripe Section Optimized)
 
-      newOrder.stripeSessionId = sessionStripe.id;
-      await newOrder.save({ validateBeforeSave: false });
-      return NextResponse.json({ url: sessionStripe.url });
-    }
+// 4. Stripe Logic (Order save se pehle ya foran baad)
+if (paymentMethod === "card") {
+  try {
+    const sessionStripe = await stripe.checkout.sessions.create({
+      payment_method_types: ["card"],
+      mode: "payment",
+      customer_email: email,
+      line_items: cart.map((item) => ({
+        price_data: {
+          currency: "pkr",
+          product_data: { name: item.name },
+          unit_amount: Math.round(item.price * 100),
+        },
+        quantity: item.quantity,
+      })),
+      success_url: `${process.env.NEXT_PUBLIC_URL}/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${process.env.NEXT_PUBLIC_URL}/checkout`,
+      metadata: { orderId: newOrder._id.toString() },
+    });
+
+    newOrder.stripeSessionId = sessionStripe.id;
+    await newOrder.save({ validateBeforeSave: false });
+    return NextResponse.json({ url: sessionStripe.url });
+  } catch (stripeErr) {
+    console.error("Stripe Error Details:", stripeErr);
+    return NextResponse.json({ error: "Stripe Connection Failed: " + stripeErr.message }, { status: 500 });
+  }
+}
 
     // 5. COD Logic + Professional Email
     if (paymentMethod === "cod") {
