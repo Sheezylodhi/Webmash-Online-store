@@ -2,11 +2,12 @@
 import { useEffect, useState, useMemo } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CartSidebar from "@/components/CartSidebar";
 import { useCart } from "@/context/CartContext";
-import { SlidersHorizontal, X, Plus } from "lucide-react";
+import { SlidersHorizontal, X, ShoppingBag } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function SubCategoryPage() {
@@ -23,15 +24,10 @@ export default function SubCategoryPage() {
     async function fetchProducts() {
       try {
         setLoading(true);
-        
-        // FIX: Agar 'middle' folder placeholder (e.g. 'collection') hai, 
-        // to API mein middle filter skip karein taake saari products mil jayein.
         let url = `/api/products?main=${encodeURIComponent(main)}&sub=${encodeURIComponent(sub)}`;
-        
         if (middle && middle !== "collection" && middle !== "all") {
           url += `&middle=${encodeURIComponent(middle)}`;
         }
-
         const res = await fetch(url);
         const data = await res.json();
         setProducts(Array.isArray(data) ? data : []);
@@ -96,16 +92,6 @@ export default function SubCategoryPage() {
                         className={`py-4 text-[10px] font-black tracking-widest uppercase border transition-all ${activeFilters.price === range ? 'bg-black text-white border-black' : 'border-gray-100 text-gray-400 hover:border-black'}`}
                       >
                         {range === 'all' ? 'View All' : range}
-                      </button>
-                    ))}
-                  </div>
-                </FilterSection>
-                
-                <FilterSection title="Colorway">
-                  <div className="flex gap-4">
-                    {['#000', '#fff', '#888', '#1a365d'].map(color => (
-                      <button key={color} className="w-10 h-10 rounded-full border border-gray-200 p-1 hover:scale-110 transition-transform">
-                        <div className="w-full h-full rounded-full" style={{ background: color }} />
                       </button>
                     ))}
                   </div>
@@ -186,34 +172,82 @@ function FilterSection({ title, children }) {
 }
 
 function ProductCard({ product, index, addToCart, setIsCartOpen }) {
+  const [selectedSize, setSelectedSize] = useState(null);
+  const [isAdding, setIsAdding] = useState(false);
+
   const variant = product.variants?.[0] || {};
-  const price = variant.sizes?.[0]?.price || product.basePrice || 0;
   const mainImg = variant.images?.[0] || product.image || "/placeholder.png";
   const hoverImg = variant.images?.[1] || mainImg;
 
+  // Sizes List
+  const sizes = variant.sizes || [];
+
+  const handleQuickAdd = (sizeObj) => {
+    if (sizeObj.stock <= 0) return;
+    
+    setSelectedSize(sizeObj.size);
+    setIsAdding(true);
+    
+    addToCart(product, variant.color, sizeObj.size, sizeObj.price, mainImg);
+    
+    setTimeout(() => {
+      setIsAdding(false);
+      setIsCartOpen(true);
+    }, 500);
+  };
+
   return (
     <motion.div initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: (index % 4) * 0.1 }} className="group">
-      <div className="relative aspect-[3/4] overflow-hidden bg-[#efefef] transition-all duration-700 ease-in-out group-hover:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.3)]">
+      <div className="relative aspect-[3/4] overflow-hidden bg-[#efefef] transition-all duration-700 ease-in-out">
         <Link href={`/product/${product._id}`} className="block w-full h-full">
           <img src={mainImg} alt={product.name} className="object-cover w-full h-full transition-transform duration-[1.5s] group-hover:scale-110 group-hover:opacity-0" />
           <img src={hoverImg} alt={product.name} className="absolute inset-0 object-cover w-full h-full scale-125 opacity-0 transition-all duration-[1.2s] group-hover:scale-100 group-hover:opacity-100" />
         </Link>
-        <div className="absolute inset-x-0 bottom-0 p-6 translate-y-full group-hover:translate-y-0 transition-transform duration-500 bg-gradient-to-t from-black/80 to-transparent">
-          <button onClick={() => { addToCart(product, variant.color, null, price, mainImg); setIsCartOpen(true); }} className="w-full bg-white text-black py-4 text-[10px] font-black tracking-[0.2em] uppercase hover:bg-black hover:text-white transition-colors flex items-center justify-center gap-2">
-            Quick Add <Plus size={14} />
-          </button>
+
+        {/* Quick Add Overlay */}
+        <div className="absolute inset-x-0 bottom-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-500 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
+          <div className="space-y-3">
+            <p className="text-[9px] text-white/60 font-black tracking-[0.2em] uppercase text-center">Select Size</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {sizes.map((s, idx) => (
+                <button
+                  key={idx}
+                  disabled={s.stock <= 0}
+                  onClick={() => handleQuickAdd(s)}
+                  className={`
+                    min-w-[40px] h-10 text-[10px] font-black transition-all duration-300 border
+                    ${s.stock <= 0 
+                      ? 'bg-transparent border-white/10 text-white/20 cursor-not-allowed' 
+                      : 'bg-white text-black border-white hover:bg-black hover:text-white hover:border-black'}
+                    ${selectedSize === s.size ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''}
+                  `}
+                >
+                  {s.size}
+                </button>
+              ))}
+            </div>
+            <div className="pt-2">
+                <div className="w-full h-10 border border-white/20 flex items-center justify-center text-white text-[9px] font-black tracking-[0.3em] uppercase opacity-50">
+                   {isAdding ? "Adding..." : <><ShoppingBag size={12} className="mr-2"/> Quick Selection</>}
+                </div>
+            </div>
+          </div>
         </div>
+
         <div className="absolute top-6 left-6">
           <span className="bg-black text-white text-[8px] font-black tracking-[0.3em] uppercase px-3 py-1">New Drop</span>
         </div>
       </div>
+
       <div className="mt-8 space-y-2 px-2">
         <div className="flex justify-between items-start">
           <div>
             <h3 className="text-sm font-black uppercase tracking-tight group-hover:text-zinc-500 transition-colors">{product.name}</h3>
             <p className="text-[10px] text-gray-400 font-bold tracking-widest uppercase">{product.subcategory || "Limited Edition"}</p>
           </div>
-          <p className="text-sm font-black italic">Rs. {price.toLocaleString()}</p>
+          <p className="text-sm font-black italic">
+            Rs. {(sizes[0]?.price || product.basePrice || 0).toLocaleString()}
+          </p>
         </div>
       </div>
     </motion.div>
