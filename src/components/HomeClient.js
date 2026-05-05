@@ -12,7 +12,6 @@ const banners = [
   { img: "/banner3.webp", title: "TIMELESS CLASSICS", subtitle: "Crafted for Elegance" }
 ];
 
-// Aesthetic Category Grid Data
 const featuredCats = [
   { name: "men", img: "/men.png", span: "md:col-span-2 md:row-span-2", desc: "Bold & Sharp" },
   { name: "women", img: "/women.png", span: "md:col-span-1 md:row-span-1", desc: "Graceful" },
@@ -44,7 +43,6 @@ export default function HomeClient({ products }) {
     <div className="bg-white selection:bg-black selection:text-white">
       
       {/* HERO SECTION */}
-     {/* HERO SECTION */}
       <section className="relative w-full h-[85vh] lg:h-screen overflow-hidden mt-[65px]">
         {banners.map((item, index) => (
           <div
@@ -58,7 +56,7 @@ export default function HomeClient({ products }) {
               <p className="text-xs tracking-[0.6em] mb-4 uppercase">{item.subtitle}</p>
               <h1 className="text-5xl md:text-8xl font-black tracking-tighter mb-10 italic uppercase">{item.title}</h1>
               <button 
-                onClick={() => router.push('/men')} // Default explore link
+                onClick={() => router.push('/men')} 
                 className="px-12 py-4 bg-white text-black font-bold text-[10px] tracking-[0.3em] hover:bg-black hover:text-white transition-all duration-500 uppercase"
               >
                 Explore Collection
@@ -74,23 +72,24 @@ export default function HomeClient({ products }) {
           <h2 className="text-3xl font-black italic tracking-tighter uppercase">Browse Categories</h2>
         </div>
         
+        {/* Mobile Fix: h-auto with min-height on children ensures visibility */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 h-auto md:h-[800px]">
           {featuredCats.map((cat, i) => (
             <div 
               key={i} 
-              // Yeh raha click handler jo aapke [main] route par bhejega
               onClick={() => router.push(`/${cat.name}`)}
-              className={`relative group overflow-hidden cursor-pointer bg-zinc-100 ${cat.span}`}
+              className={`relative group overflow-hidden cursor-pointer bg-zinc-100 min-h-[350px] md:min-h-full ${cat.span}`}
             >
               <Image 
                 src={cat.img} 
                 alt={cat.name} 
                 fill 
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                 className="object-cover transition-transform duration-[1.5s] group-hover:scale-110" 
               />
               
-              {/* Overlay Gradient */}
-              <div className="absolute inset-0 bg-black/10 group-hover:bg-black/40 transition-colors duration-500" />
+              {/* Overlay Gradient: Slightly darker on mobile for better text visibility */}
+              <div className="absolute inset-0 bg-black/20 md:bg-black/10 group-hover:bg-black/40 transition-colors duration-500" />
               
               {/* Content */}
               <div className="absolute bottom-8 left-8 text-white z-10">
@@ -124,26 +123,27 @@ export default function HomeClient({ products }) {
 
       {/* AUTH MODAL */}
       <AuthModal 
-  isOpen={showAuthModal && !session} 
-  onClose={() => setShowAuthModal(false)} 
-/>
+        isOpen={showAuthModal && !session} 
+        onClose={() => setShowAuthModal(false)} 
+      />
+
+      {/* FEATURES SECTION */}
       <section className="py-20 bg-white border-t border-gray-100">
-  <div className="container mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-12 text-center">
-    {[
-      { icon: "🚚", title: "Worldwide Shipping", desc: "Fast & Reliable" },
-      { icon: "✨", title: "Premium Quality", desc: "Crafted with care" },
-      { icon: "🔄", title: "15-Day Return", desc: "No questions asked" },
-      { icon: "📞", title: "24/7 Support", desc: "Ready to help" }
-    ].map((item, i) => (
-      <div key={i} className="space-y-3 group cursor-default">
-        <div className="text-3xl mb-4 group-hover:scale-125 transition-transform duration-300 inline-block">{item.icon}</div>
-        <h4 className="text-[11px] font-black tracking-[0.2em] uppercase">{item.title}</h4>
-        <p className="text-[10px] text-gray-400 tracking-wider uppercase">{item.desc}</p>
-      </div>
-    ))}
-  </div>
-</section>
+        <div className="container mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-12 text-center">
+          {[
+            { icon: "🚚", title: "Worldwide Shipping", desc: "Fast & Reliable" },
+            { icon: "✨", title: "Premium Quality", desc: "Crafted with care" },
+            { icon: "🔄", title: "15-Day Return", desc: "No questions asked" },
+            { icon: "📞", title: "24/7 Support", desc: "Ready to help" }
+          ].map((item, i) => (
+            <div key={i} className="space-y-3 group cursor-default">
+              <div className="text-3xl mb-4 group-hover:scale-125 transition-transform duration-300 inline-block">{item.icon}</div>
+              <h4 className="text-[11px] font-black tracking-[0.2em] uppercase">{item.title}</h4>
+              <p className="text-[10px] text-gray-400 tracking-wider uppercase">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
-    
   );
 }
