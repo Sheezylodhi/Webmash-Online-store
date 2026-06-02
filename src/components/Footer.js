@@ -98,9 +98,15 @@ export default function Footer() {
              <div className="w-10 h-6 bg-white/20 rounded" />
           </div>
 
-          <p className="text-gray-600 text-[10px] tracking-widest uppercase cursor-pointer hover:text-white transition-colors">
-            Developed by Zaib
-          </p>
+          
+        
+        <p className="text-gray-600">
+          Developed by{" "}
+          <a href="https://my-agency-omega-two.vercel.app/" className="text-gray-300 font-semibold hover:text-gray-500 transition" target="_blank">
+            WebmashLabs
+          </a>
+        </p>
+      
         </div>
       </div>
     </footer>
