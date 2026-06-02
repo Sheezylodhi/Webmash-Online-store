@@ -3,6 +3,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CartSidebar from "@/components/CartSidebar";
 import HomeClient from "@/components/HomeClient";
+export const dynamic = "force-dynamic";
 
 // 1. Database connection aur Model import karein
 // (Apne folders ke hisaab se path check kar lein)
@@ -16,7 +17,7 @@ async function getProducts() {
 
     // Direct Query: API call ki ab zaroorat nahi
     // .lean() isliye taaki plain JS object mile jo fast hota hai
-    const products = await Product.find({}).lean();
+   const products = await Product.find({}).lean().exec();
 
     // IMP: MongoDB ke _id aur dates ko string mein convert karna zaroori hai 
     // taaki wo Client Component (HomeClient) mein sahi se pass ho sakein.
