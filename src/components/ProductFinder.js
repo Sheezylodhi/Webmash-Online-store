@@ -22,27 +22,157 @@ import {
 } from "lucide-react";
 
 const mainCategories = [
-  {
-    value: "men",
-    label: "Men",
-    icon: Shirt,
-  },
-  {
-    value: "women",
-    label: "Women",
-    icon: Heart,
-  },
-  {
-    value: "boys",
-    label: "Boys",
-    icon: Users,
-  },
-  {
-    value: "girls",
-    label: "Girls",
-    icon: Baby,
-  },
+  { value: "men", label: "Men", icon: Shirt },
+  { value: "women", label: "Women", icon: Heart },
+  { value: "boys", label: "Boys", icon: Users },
+  { value: "girls", label: "Girls", icon: Baby },
 ];
+
+// ================= PRICE SETTINGS =================
+
+const PRICE_MIN = 0;
+const PRICE_MAX = 50000;
+const PRICE_STEP = 100;
+const CURRENCY = "Rs.";
+
+function formatPrice(value) {
+  return `${CURRENCY} ${Number(value).toLocaleString("en-PK")}`;
+}
+
+// ================= DUAL PRICE SLIDER =================
+
+function PriceRangeSlider({
+  minPrice,
+  maxPrice,
+  setMinPrice,
+  setMaxPrice,
+}) {
+  const leftPercent =
+    ((minPrice - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100;
+
+  const rightPercent =
+    ((maxPrice - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100;
+
+  function updateMin(value) {
+    setMinPrice(
+      Math.min(Number(value), maxPrice - PRICE_STEP)
+    );
+  }
+
+  function updateMax(value) {
+    setMaxPrice(
+      Math.max(Number(value), minPrice + PRICE_STEP)
+    );
+  }
+
+  return (
+    <div className="rounded-[24px] border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
+
+      {/* PRICE DISPLAY */}
+
+      <div className="mb-6 flex items-center justify-between gap-3">
+
+        <div>
+          <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">
+            Minimum Price
+          </p>
+
+          <p className="text-lg font-black tracking-tight text-black sm:text-xl">
+            {formatPrice(minPrice)}
+          </p>
+        </div>
+
+        <div className="h-px flex-1 bg-zinc-200" />
+
+        <div className="text-right">
+          <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">
+            Maximum Price
+          </p>
+
+          <p className="text-lg font-black tracking-tight text-black sm:text-xl">
+            {formatPrice(maxPrice)}
+          </p>
+        </div>
+
+      </div>
+
+      {/* DOUBLE RANGE SLIDER */}
+
+      <div className="relative mx-2 h-8">
+
+        {/* BASE TRACK */}
+
+        <div className="absolute left-0 right-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-zinc-200" />
+
+        {/* SELECTED TRACK */}
+
+        <div
+          className="absolute top-1/2 h-2 -translate-y-1/2 rounded-full bg-black"
+          style={{
+            left: `${leftPercent}%`,
+            width: `${rightPercent - leftPercent}%`,
+          }}
+        />
+
+        {/* MINIMUM HANDLE */}
+
+        <input
+          type="range"
+          min={PRICE_MIN}
+          max={PRICE_MAX}
+          step={PRICE_STEP}
+          value={minPrice}
+          onChange={(e) => updateMin(e.target.value)}
+          aria-label="Minimum price"
+          className="finder-range absolute inset-0 z-10 m-0 h-8 w-full"
+        />
+
+        {/* MAXIMUM HANDLE */}
+
+        <input
+          type="range"
+          min={PRICE_MIN}
+          max={PRICE_MAX}
+          step={PRICE_STEP}
+          value={maxPrice}
+          onChange={(e) => updateMax(e.target.value)}
+          aria-label="Maximum price"
+          className="finder-range absolute inset-0 z-20 m-0 h-8 w-full"
+        />
+
+      </div>
+
+      {/* PRICE SCALE */}
+
+      <div className="mt-2 flex justify-between text-[10px] font-semibold text-zinc-400 sm:text-xs">
+        <span>{formatPrice(PRICE_MIN)}</span>
+        <span>{formatPrice(PRICE_MAX)}</span>
+      </div>
+
+      {/* RESET */}
+
+      <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3">
+
+        <span className="text-xs text-zinc-500">
+          Drag both handles to adjust
+        </span>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMinPrice(PRICE_MIN);
+            setMaxPrice(PRICE_MAX);
+          }}
+          className="text-xs font-bold text-black underline underline-offset-4"
+        >
+          Reset
+        </button>
+
+      </div>
+
+    </div>
+  );
+}
 
 export default function ProductFinder() {
   const router = useRouter();
@@ -58,8 +188,8 @@ export default function ProductFinder() {
   const [middle, setMiddle] = useState("");
   const [sub, setSub] = useState("");
 
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
+  const [minPrice, setMinPrice] = useState(PRICE_MIN);
+  const [maxPrice, setMaxPrice] = useState(PRICE_MAX);
 
   // ================= OPEN POPUP =================
 
@@ -154,12 +284,8 @@ export default function ProductFinder() {
 
     if (!main || searching) return;
 
-    if (
-      minPrice !== "" &&
-      maxPrice !== "" &&
-      Number(minPrice) > Number(maxPrice)
-    ) {
-      setError("Maximum price must be greater than minimum price.");
+    if (minPrice > maxPrice) {
+      setError("Invalid price range.");
       return;
     }
 
@@ -173,13 +299,8 @@ export default function ProductFinder() {
       if (middle) params.set("middle", middle);
       if (sub) params.set("sub", sub);
 
-      if (minPrice !== "") {
-        params.set("minPrice", minPrice);
-      }
-
-      if (maxPrice !== "") {
-        params.set("maxPrice", maxPrice);
-      }
+      params.set("minPrice", String(minPrice));
+      params.set("maxPrice", String(maxPrice));
 
       const res = await fetch(
         `/api/products?${params.toString()}`,
@@ -203,13 +324,8 @@ export default function ProductFinder() {
 
       const priceParams = new URLSearchParams();
 
-      if (minPrice !== "") {
-        priceParams.set("minPrice", minPrice);
-      }
-
-      if (maxPrice !== "") {
-        priceParams.set("maxPrice", maxPrice);
-      }
+      priceParams.set("minPrice", String(minPrice));
+      priceParams.set("maxPrice", String(maxPrice));
 
       let path = `/${encodeURIComponent(main)}`;
 
@@ -221,11 +337,10 @@ export default function ProductFinder() {
         path += `/${encodeURIComponent(sub)}`;
       }
 
-      const query = priceParams.toString();
-
       setOpen(false);
 
-      router.push(`${path}${query ? `?${query}` : ""}`);
+      router.push(`${path}?${priceParams.toString()}`);
+
     } catch (error) {
       console.error("Product search error:", error);
 
@@ -279,6 +394,79 @@ export default function ProductFinder() {
           background: #d4d4d8;
           border-radius: 20px;
         }
+
+        /* DUAL RANGE SLIDER */
+
+        .finder-range {
+          -webkit-appearance: none;
+          appearance: none;
+          background: transparent;
+          pointer-events: none;
+          outline: none;
+        }
+
+        .finder-range::-webkit-slider-runnable-track {
+          background: transparent;
+          height: 8px;
+        }
+
+        .finder-range::-moz-range-track {
+          background: transparent;
+          height: 8px;
+        }
+
+        .finder-range::-webkit-slider-thumb {
+          -webkit-appearance: none;
+          appearance: none;
+          pointer-events: auto;
+          width: 25px;
+          height: 25px;
+          margin-top: -8.5px;
+          border-radius: 50%;
+          background: #ffffff;
+          border: 3px solid #000000;
+          box-shadow: 0 3px 10px rgba(0,0,0,0.22);
+          cursor: grab;
+          transition: box-shadow 0.2s ease;
+        }
+
+        .finder-range::-moz-range-thumb {
+          pointer-events: auto;
+          width: 19px;
+          height: 19px;
+          border-radius: 50%;
+          background: #ffffff;
+          border: 3px solid #000000;
+          box-shadow: 0 3px 10px rgba(0,0,0,0.22);
+          cursor: grab;
+        }
+
+        .finder-range::-webkit-slider-thumb:active {
+          cursor: grabbing;
+          background: #000000;
+          box-shadow: 0 0 0 6px rgba(0,0,0,0.1);
+        }
+
+        .finder-range::-moz-range-thumb:active {
+          cursor: grabbing;
+          background: #000000;
+          box-shadow: 0 0 0 6px rgba(0,0,0,0.1);
+        }
+
+        .finder-range:focus-visible::-webkit-slider-thumb {
+          box-shadow: 0 0 0 5px rgba(0,0,0,0.2);
+        }
+
+        .finder-range:focus-visible::-moz-range-thumb {
+          box-shadow: 0 0 0 5px rgba(0,0,0,0.2);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .finder-modal,
+          .finder-glow {
+            animation: none;
+          }
+        }
       `}</style>
 
       {/* BACKDROP */}
@@ -298,13 +486,9 @@ export default function ProductFinder() {
           onClick={(e) => e.stopPropagation()}
         >
 
-          {/* ================================= */}
-          {/* LEFT — LUXURY EDITORIAL PANEL */}
-          {/* ================================= */}
+          {/* LEFT EDITORIAL PANEL */}
 
           <div className="relative hidden w-[37%] shrink-0 overflow-hidden bg-[#111111] lg:flex lg:flex-col">
-
-            {/* Background Image */}
 
             <div
               className="absolute inset-0 bg-cover bg-center"
@@ -316,11 +500,7 @@ export default function ProductFinder() {
 
             <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-black/95" />
 
-            {/* Decorative Glow */}
-
             <div className="finder-glow pointer-events-none absolute -left-24 top-20 h-64 w-64 rounded-full bg-amber-500/20 blur-[90px]" />
-
-            {/* Top Label */}
 
             <div className="relative z-10 p-8">
 
@@ -335,8 +515,6 @@ export default function ProductFinder() {
               </div>
 
             </div>
-
-            {/* Editorial Content */}
 
             <div className="relative z-10 mt-auto p-8 pb-10">
 
@@ -379,13 +557,9 @@ export default function ProductFinder() {
 
           </div>
 
-          {/* ================================= */}
-          {/* RIGHT — SHOPPING FINDER FORM */}
-          {/* ================================= */}
+          {/* RIGHT FORM PANEL */}
 
           <div className="finder-scroll relative min-w-0 flex-1 overflow-y-auto bg-[#fcfcfc]">
-
-            {/* CLOSE BUTTON */}
 
             <button
               type="button"
@@ -416,7 +590,8 @@ export default function ProductFinder() {
                   id="finder-title"
                   className="text-[34px] font-black leading-[1.05] tracking-[-0.055em] text-zinc-950 sm:text-[46px]"
                 >
-                  Find Your Style<span className="text-zinc-400">.</span>
+                  Find Your Style
+                  <span className="text-zinc-400">.</span>
                 </h2>
 
                 <p className="mt-3 max-w-md text-sm leading-relaxed text-zinc-500">
@@ -426,29 +601,21 @@ export default function ProductFinder() {
 
               </div>
 
-              {/* FORM */}
-
               <form onSubmit={findProducts} className="space-y-6">
 
-                {/* ================================= */}
-                {/* MAIN CATEGORY */}
-                {/* ================================= */}
+                {/* 01 MAIN CATEGORY */}
 
                 <div>
 
-                  <div className="mb-3 flex items-center justify-between">
+                  <div className="mb-3 flex items-center gap-2">
 
-                    <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black text-[11px] font-bold text-white">
+                      01
+                    </span>
 
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black text-[11px] font-bold text-white">
-                        01
-                      </span>
-
-                      <h3 className="text-sm font-bold text-zinc-900">
-                        Choose Category
-                      </h3>
-
-                    </div>
+                    <h3 className="text-sm font-bold text-zinc-900">
+                      Choose Category
+                    </h3>
 
                   </div>
 
@@ -500,9 +667,7 @@ export default function ProductFinder() {
 
                 </div>
 
-                {/* ================================= */}
-                {/* PRODUCT TYPE + SUBCATEGORY */}
-                {/* ================================= */}
+                {/* 02 PRODUCT TYPE + SUBCATEGORY */}
 
                 <div>
 
@@ -519,8 +684,6 @@ export default function ProductFinder() {
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-
-                    {/* PRODUCT TYPE */}
 
                     <div>
 
@@ -551,9 +714,7 @@ export default function ProductFinder() {
                         >
 
                           <option value="">
-                            {loading
-                              ? "Loading..."
-                              : "Select Type"}
+                            {loading ? "Loading..." : "Select Type"}
                           </option>
 
                           {middleCategories.map((cat) => (
@@ -572,8 +733,6 @@ export default function ProductFinder() {
                       </div>
 
                     </div>
-
-                    {/* SUBCATEGORY */}
 
                     <div>
 
@@ -627,9 +786,7 @@ export default function ProductFinder() {
 
                 </div>
 
-                {/* ================================= */}
-                {/* PRICE RANGE */}
-                {/* ================================= */}
+                {/* 03 NEW PRICE RANGE SLIDER */}
 
                 <div>
 
@@ -645,51 +802,22 @@ export default function ProductFinder() {
 
                   </div>
 
-                  <div className="rounded-[22px] border border-zinc-200 bg-zinc-100/60 p-4">
+                  <div className="mb-3 flex items-center gap-2">
 
-                    <div className="mb-3 flex items-center gap-2">
+                    <Wallet size={17} className="text-zinc-600" />
 
-                      <Wallet size={17} className="text-zinc-600" />
-
-                      <span className="text-xs font-semibold text-zinc-600">
-                        Preferred Price Range
-                      </span>
-
-                    </div>
-
-                    <div className="grid grid-cols-2 items-center gap-3">
-
-                      <input
-                        type="number"
-                        min="0"
-                        step="any"
-                        placeholder="Min Price"
-                        aria-label="Minimum price"
-                        value={minPrice}
-                        onChange={(e) => {
-                          setMinPrice(e.target.value);
-                          setError("");
-                        }}
-                        className="min-w-0 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-semibold outline-none transition focus:border-black focus:ring-2 focus:ring-black/10"
-                      />
-
-                      <input
-                        type="number"
-                        min={minPrice || 0}
-                        step="any"
-                        placeholder="Max Price"
-                        aria-label="Maximum price"
-                        value={maxPrice}
-                        onChange={(e) => {
-                          setMaxPrice(e.target.value);
-                          setError("");
-                        }}
-                        className="min-w-0 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-semibold outline-none transition focus:border-black focus:ring-2 focus:ring-black/10"
-                      />
-
-                    </div>
+                    <span className="text-xs font-semibold text-zinc-600">
+                      Preferred Price Range
+                    </span>
 
                   </div>
+
+                  <PriceRangeSlider
+                    minPrice={minPrice}
+                    maxPrice={maxPrice}
+                    setMinPrice={setMinPrice}
+                    setMaxPrice={setMaxPrice}
+                  />
 
                 </div>
 
