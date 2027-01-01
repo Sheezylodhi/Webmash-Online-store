@@ -14,6 +14,7 @@ const menuItems = [
   { key: "add-subcategory", label: "Add Subcategory", icon: Layers },
   { key: "orders", label: "Orders", icon: ShoppingCart },
   { key: "products-list", label: "Products List", icon: Package },
+  { key: "category-list", label: "Category List", icon: Package },
   { key: "products-Review", label: "Reviews", icon: Star },
   { key: "reports", label: "Reports", icon: Clock },
 ];

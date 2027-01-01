@@ -7,6 +7,7 @@ import AddSubcategory from "./AddSubcategory";
 import AddProduct from "./AddProduct";
 import OrdersTab from "./OrdersTab";
 import ProductList from "./products/page";
+import CategoryList from "./categories/page";
 import Reports from "./Reports";
 import AdminReviewsPage from "./AdminReviewsPage";
 import {
@@ -198,6 +199,8 @@ export default function AdminDashboard() {
         {current === "orders" && <OrdersTab />}
         {current === "reports" && <Reports products={products} orders={orders} />}
         {current === "products-list" && <ProductList />}
+        {current === "category-list" && <CategoryList />}
+
         {current === "products-Review" && <AdminReviewsPage />}
       </div>
     </div>
