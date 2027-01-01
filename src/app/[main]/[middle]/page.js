@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams  } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -18,7 +18,10 @@ export default function MiddleCategoryPage() {
   const [loading, setLoading] = useState(true);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [activeFilters, setActiveFilters] = useState({ price: "all", color: "all", sort: "newest" });
+  const searchParams = useSearchParams();
 
+const minPrice = searchParams.get("minPrice");
+const maxPrice = searchParams.get("maxPrice");
   useEffect(() => {
     async function fetchProducts() {
       try {
@@ -39,17 +42,23 @@ export default function MiddleCategoryPage() {
   const processedProducts = useMemo(() => {
     let temp = [...products];
     if (activeFilters.price !== "all") {
-      temp = temp.filter(p => {
-        const price = p.variants?.[0]?.sizes?.[0]?.price ?? p.basePrice ?? 0;
-        if (activeFilters.price === "0-5000") return price <= 5000;
-        if (activeFilters.price === "5001-15000") return price > 5000 && price <= 15000;
-        return price > 15000;
-      });
+      temp = temp.filter((p) => {
+  const price = Number(
+    p.variants?.[0]?.sizes?.[0]?.price ??
+    p.basePrice ??
+    0
+  );
+
+  if (minPrice && price < Number(minPrice)) return false;
+  if (maxPrice && price > Number(maxPrice)) return false;
+
+  return true;
+});
     }
     if (activeFilters.sort === "atoz") temp.sort((a, b) => a.name.localeCompare(b.name));
     if (activeFilters.sort === "ztoa") temp.sort((a, b) => b.name.localeCompare(a.name));
     return temp;
-  }, [products, activeFilters]);
+}, [products, activeFilters, minPrice, maxPrice]);
 
   return (
     <div className="min-h-screen bg-white text-[#1a1a1a] selection:bg-black selection:text-white">

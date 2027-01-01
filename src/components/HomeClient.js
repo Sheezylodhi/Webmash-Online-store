@@ -1,147 +1,429 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Truck,
+  BadgeCheck,
+  RotateCcw,
+  Headphones,
+} from "lucide-react";
+
 import HomeProducts from "./HomeProducts";
 import AuthModal from "@/components/AuthModal";
+import ProductFinder from "@/components/ProductFinder";
 
 const banners = [
-  { img: "/banner1.webp", title: "THE NEW STANDARD", subtitle: "Summer Collection 2026" },
-  { img: "/banner2.webp", title: "ESSENTIAL WEAR", subtitle: "Up to 40% Off" },
-  { img: "/banner3.webp", title: "TIMELESS CLASSICS", subtitle: "Crafted for Elegance" }
+  {
+    img: "/Men.jpg",
+    category: "men",
+    label: "Men's collection",
+    title: "The New Standard",
+    subtitle: "Modern essentials for everyday wear.",
+  },
+  {
+    img: "/women.jpg",
+    category: "women",
+    label: "Women's collection",
+    title: "Effortless Style",
+    subtitle: "Refined pieces for every occasion.",
+  },
+  {
+    img: "/girl.jpg",
+    category: "girls",
+    label: "Girls' collection",
+    title: "Little Style Icons",
+    subtitle: "Playful looks for everyday adventures.",
+  },
+  {
+    img: "/boy.jpg",
+    category: "boys",
+    label: "Boys' collection",
+    title: "Made to Move",
+    subtitle: "Comfortable styles for active days.",
+  },
 ];
 
 const featuredCats = [
-  { name: "men", img: "/men.png", span: "md:col-span-2 md:row-span-2", desc: "Bold & Sharp" },
-  { name: "women", img: "/women.png", span: "md:col-span-1 md:row-span-1", desc: "Graceful" },
-  { name: "boys", img: "/boy.png", span: "md:col-span-1 md:row-span-1", desc: "Playful" },
-  { name: "girls", img: "/girl1.png", span: "md:col-span-1 md:row-span-1", desc: "Modern Classics" },
+  {
+    name: "men",
+    img: "/Men.jpg",
+    span: "md:col-span-2 md:row-span-2",
+    desc: "Bold & Sharp",
+  },
+  {
+    name: "women",
+    img: "/women.jpg",
+    span: "",
+    desc: "Effortless Elegance",
+  },
+  {
+    name: "girls",
+    img: "/girl.jpg",
+    span: "",
+    desc: "Playful Classics",
+  },
+  {
+    name: "boys",
+    img: "/boy.jpg",
+    span: "",
+    desc: "Made to Move",
+  },
+];
+
+const benefits = [
+  {
+    icon: Truck,
+    title: "Worldwide Shipping",
+    desc: "Fast & reliable",
+  },
+  {
+    icon: BadgeCheck,
+    title: "Premium Quality",
+    desc: "Crafted with care",
+  },
+  {
+    icon: RotateCcw,
+    title: "15-Day Returns",
+    desc: "No questions asked",
+  },
+  {
+    icon: Headphones,
+    title: "24/7 Support",
+    desc: "Ready to help",
+  },
 ];
 
 export default function HomeClient({ products }) {
-  const { status, data: session } = useSession();
+  const { data: session } = useSession();
+
   const [currentBanner, setCurrentBanner] = useState(0);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const router = useRouter();
+  const [paused, setPaused] = useState(false);
 
+  // Auto-slide every 6 seconds.
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentBanner((p) => (p + 1) % banners.length);
-    }, 5000);
-    return () => clearInterval(interval);
-  }, []);
+    if (paused || banners.length < 2) return;
 
-  useEffect(() => {
-    if (status === "unauthenticated") {
-      const timer = setTimeout(() => setShowAuthModal(true), 4000);
-      return () => clearTimeout(timer);
-    }
-  }, [status]);
+    const timer = setTimeout(() => {
+      setCurrentBanner((prev) => (prev + 1) % banners.length);
+    }, 6000);
+
+    return () => clearTimeout(timer);
+  }, [currentBanner, paused]);
+
+  const nextBanner = () => {
+    setCurrentBanner((prev) => (prev + 1) % banners.length);
+  };
+
+  const prevBanner = () => {
+    setCurrentBanner(
+      (prev) => (prev - 1 + banners.length) % banners.length
+    );
+  };
 
   return (
-    <div className="bg-white selection:bg-black selection:text-white">
-      
-      {/* HERO SECTION */}
-      <section className="relative w-full h-[85vh] lg:h-screen overflow-hidden mt-[65px]">
-        {banners.map((item, index) => (
-          <div
-            key={index}
-            className={`absolute inset-0 transition-all duration-[1500ms] ease-in-out ${
-              index === currentBanner ? "opacity-100 scale-105" : "opacity-0 scale-100"
-            }`}
-          >
-            <Image src={item.img} alt="banner" fill className="object-cover brightness-[0.7]" priority />
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-white text-center px-4">
-              <p className="text-xs tracking-[0.6em] mb-4 uppercase">{item.subtitle}</p>
-              <h1 className="text-5xl md:text-8xl font-black tracking-tighter mb-10 italic uppercase">{item.title}</h1>
-              <button 
-                onClick={() => router.push('/men')} 
-                className="px-12 py-4 bg-white text-black font-bold text-[10px] tracking-[0.3em] hover:bg-black hover:text-white transition-all duration-500 uppercase"
-              >
-                Explore Collection
-              </button>
-            </div>
-          </div>
-        ))}
-      </section>
+    <div className="bg-white text-zinc-950 selection:bg-black selection:text-white">
+      <ProductFinder />
 
-      {/* FEATURED CATEGORY BENTO GRID */}
-      <section className="px-6 md:px-12 py-24">
-        <div className="mb-10">
-          <h2 className="text-3xl font-black italic tracking-tighter uppercase">Browse Categories</h2>
-        </div>
-        
-        {/* Mobile Fix: h-auto with min-height on children ensures visibility */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 h-auto md:h-[800px]">
-          {featuredCats.map((cat, i) => (
-            <div 
-              key={i} 
-              onClick={() => router.push(`/${cat.name}`)}
-              className={`relative group overflow-hidden cursor-pointer bg-zinc-100 min-h-[350px] md:min-h-full ${cat.span}`}
+      {/* HERO SLIDER */}
+      <section
+        aria-label="Featured collections"
+        aria-roledescription="carousel"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocusCapture={() => setPaused(true)}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) {
+            setPaused(false);
+          }
+        }}
+        className="relative mt-[65px] w-full overflow-hidden bg-zinc-200
+          h-[520px] sm:h-[560px] lg:h-[min(72vw,720px)] lg:min-h-[500px]"
+      >
+        {banners.map((item, index) => {
+          const active = index === currentBanner;
+
+          return (
+            <div
+              key={item.category}
+              aria-hidden={!active}
+              className={`absolute inset-0 transition-opacity duration-700
+                ${
+                  active
+                    ? "z-10 opacity-100"
+                    : "z-0 opacity-0 pointer-events-none"
+                }`}
             >
-              <Image 
-                src={cat.img} 
-                alt={cat.name} 
-                fill 
-                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                className="object-cover transition-transform duration-[1.5s] group-hover:scale-110" 
+              <Image
+                src={item.img}
+                alt={`${item.label} fashion banner`}
+                fill
+                priority={index === 0}
+                sizes="100vw"
+                className="object-cover object-[65%_center] md:object-center"
               />
-              
-              {/* Overlay Gradient: Slightly darker on mobile for better text visibility */}
-              <div className="absolute inset-0 bg-black/20 md:bg-black/10 group-hover:bg-black/40 transition-colors duration-500" />
-              
-              {/* Content */}
-              <div className="absolute bottom-8 left-8 text-white z-10">
-                <p className="text-[10px] tracking-widest uppercase mb-1 opacity-70 group-hover:opacity-100 transition-opacity">
-                  {cat.desc}
-                </p>
-                <h3 className="text-3xl font-black tracking-tighter uppercase italic">
-                  {cat.name}
-                </h3>
-                <div className="mt-2 h-[2px] w-0 bg-white group-hover:w-full transition-all duration-500" />
+
+              {/* Keep text readable over the image. */}
+              <div className="absolute inset-0 bg-gradient-to-t
+                from-black/80 via-black/20 to-transparent
+                md:bg-gradient-to-r md:from-black/75
+                md:via-black/25 md:to-transparent"
+              />
+
+              <div className="absolute inset-0 flex items-end
+                md:items-center">
+                <div className="w-full px-6 pb-24 sm:px-10
+                  md:w-[58%] md:px-14 md:pb-0 lg:px-20">
+
+                  <p className="mb-3 text-[11px] font-semibold
+                    uppercase tracking-[0.28em] text-white/85">
+                    {item.label}
+                  </p>
+
+                  <h1 className="max-w-2xl text-4xl font-black
+                    leading-[0.98] tracking-tight text-white
+                    sm:text-5xl lg:text-7xl">
+                    {item.title}
+                  </h1>
+
+                  <p className="mt-4 max-w-md text-sm
+                    text-white/85 sm:text-base">
+                    {item.subtitle}
+                  </p>
+
+                  <Link
+                    href={`/${item.category}`}
+                    tabIndex={active ? 0 : -1}
+                    className="mt-6 inline-flex items-center gap-4
+                      bg-white px-6 py-4 text-xs font-bold uppercase
+                      tracking-[0.16em] text-black transition-colors
+                      hover:bg-black hover:text-white"
+                  >
+                    Explore Collection
+                    <ArrowUpRight size={17} />
+                  </Link>
+                </div>
               </div>
             </div>
+          );
+        })}
+
+        {/* SLIDER CONTROLS */}
+        <div className="absolute bottom-5 left-6 right-6 z-20
+          flex items-center justify-between sm:left-10 sm:right-10
+          md:bottom-7 md:left-14 md:right-14 lg:left-20 lg:right-20">
+
+          <div className="flex items-center gap-2">
+            {banners.map((item, index) => (
+              <button
+                key={item.category}
+                type="button"
+                aria-label={`Go to ${item.label}`}
+                aria-current={index === currentBanner ? "true" : undefined}
+                onClick={() => setCurrentBanner(index)}
+                className={`h-1.5 rounded-full transition-all duration-300
+                  ${
+                    index === currentBanner
+                      ? "w-9 bg-white"
+                      : "w-4 bg-white/50 hover:bg-white"
+                  }`}
+              />
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={prevBanner}
+              aria-label="Previous slide"
+              className="flex h-10 w-10 items-center justify-center
+                rounded-full border border-white/50 bg-black/20
+                text-white backdrop-blur-md transition hover:bg-white
+                hover:text-black"
+            >
+              <ArrowLeft size={19} />
+            </button>
+
+            <button
+              type="button"
+              onClick={nextBanner}
+              aria-label="Next slide"
+              className="flex h-10 w-10 items-center justify-center
+                rounded-full border border-white/50 bg-black/20
+                text-white backdrop-blur-md transition hover:bg-white
+                hover:text-black"
+            >
+              <ArrowRight size={19} />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* FEATURED CATEGORIES */}
+      <section className="mx-auto max-w-[1600px] px-4 py-14
+        sm:px-6 md:px-12 md:py-20">
+
+        <div className="mb-7 md:mb-10">
+          <p className="mb-2 text-[11px] font-bold uppercase
+            tracking-[0.25em] text-zinc-500">
+            Shop by collection
+          </p>
+
+          <h2 className="text-3xl font-black tracking-tight md:text-5xl">
+            Browse Categories
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4
+          sm:grid-cols-2 md:grid-cols-3 md:auto-rows-[300px]
+          lg:auto-rows-[360px]">
+
+          {featuredCats.map((cat) => (
+            <Link
+              key={cat.name}
+              href={`/${cat.name}`}
+              className={`group relative min-h-[320px] overflow-hidden
+                bg-zinc-100 md:min-h-0 ${cat.span}`}
+            >
+              <Image
+                src={cat.img}
+                alt={`${cat.name} collection`}
+                fill
+                sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 66vw"
+                className="object-cover transition-transform
+                  duration-700 group-hover:scale-105"
+              />
+
+              <div className="absolute inset-0 bg-gradient-to-t
+                from-black/75 via-black/10 to-transparent" />
+
+              <div className="absolute bottom-0 left-0 right-0
+                flex items-end justify-between gap-3 p-6 text-white
+                md:p-8">
+
+                <div>
+                  <p className="mb-1 text-xs uppercase
+                    tracking-[0.18em] text-white/80">
+                    {cat.desc}
+                  </p>
+
+                  <h3 className="text-3xl font-black capitalize
+                    tracking-tight md:text-4xl">
+                    {cat.name}
+                  </h3>
+                </div>
+
+                <span className="flex h-11 w-11 shrink-0
+                  items-center justify-center rounded-full
+                  border border-white/60 transition-colors
+                  group-hover:bg-white group-hover:text-black">
+                  <ArrowUpRight size={21} />
+                </span>
+              </div>
+            </Link>
           ))}
         </div>
       </section>
 
-      {/* MAIN PRODUCTS SECTION */}
+      {/* EXISTING PRODUCTS SECTION */}
       <HomeProducts products={products} />
 
       {/* MEMBERSHIP BANNER */}
-      <section className="px-6 md:px-12 py-20">
-        <div className="relative h-[450px] w-full bg-black flex items-center justify-center text-center overflow-hidden">
-            <Image src="/banner2.webp" fill className="object-cover opacity-40 scale-110 grayscale" alt="offer" />
-            <div className="relative z-10 space-y-6 px-4">
-                <h2 className="text-4xl md:text-6xl font-black text-white tracking-tighter italic">THE INSIDER CLUB</h2>
-                <p className="text-white/70 max-w-md mx-auto text-sm tracking-wide">Sign up to unlock early access to drops and a 15% discount on your first order.</p>
-                <button onClick={() => setShowAuthModal(true)} className="bg-white text-black px-10 py-4 text-[11px] font-bold tracking-[0.2em] hover:invert transition-all">JOIN NOW</button>
-            </div>
-        </div>
-      </section>
+      {!session && (
+        <section className="mx-auto max-w-[1600px] px-4 py-12
+          sm:px-6 md:px-12 md:py-20">
 
-      {/* AUTH MODAL */}
-      <AuthModal 
-        isOpen={showAuthModal && !session} 
-        onClose={() => setShowAuthModal(false)} 
+          <div className="relative flex min-h-[320px] items-center
+            overflow-hidden bg-zinc-950 md:min-h-[400px]">
+
+            <Image
+              src="/banner2.webp"
+              alt=""
+              fill
+              sizes="100vw"
+              className="object-cover object-center opacity-35"
+            />
+
+            <div className="absolute inset-0 bg-gradient-to-r
+              from-black/90 via-black/50 to-transparent" />
+
+            <div className="relative z-10 max-w-xl px-6 py-12
+              text-white sm:px-10 md:px-14">
+
+              <p className="mb-3 text-xs font-bold uppercase
+                tracking-[0.25em] text-white/70">
+                Member benefits
+              </p>
+
+              <h2 className="text-4xl font-black tracking-tight
+                md:text-6xl">
+                The Insider Club
+              </h2>
+
+              <p className="mt-4 text-sm leading-relaxed text-white/80
+                md:text-base">
+                Get early access to new drops and 15% off your
+                first order.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(true)}
+                className="mt-6 inline-flex items-center gap-3
+                  bg-white px-7 py-4 text-xs font-bold uppercase
+                  tracking-[0.15em] text-black transition-colors
+                  hover:bg-zinc-200"
+              >
+                Join Now
+                <ArrowRight size={17} />
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* MANUAL AUTH MODAL */}
+      <AuthModal
+        isOpen={showAuthModal && !session}
+        onClose={() => setShowAuthModal(false)}
       />
 
-      {/* FEATURES SECTION */}
-      <section className="py-20 bg-white border-t border-gray-100">
-        <div className="container mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-12 text-center">
-          {[
-            { icon: "🚚", title: "Worldwide Shipping", desc: "Fast & Reliable" },
-            { icon: "✨", title: "Premium Quality", desc: "Crafted with care" },
-            { icon: "🔄", title: "15-Day Return", desc: "No questions asked" },
-            { icon: "📞", title: "24/7 Support", desc: "Ready to help" }
-          ].map((item, i) => (
-            <div key={i} className="space-y-3 group cursor-default">
-              <div className="text-3xl mb-4 group-hover:scale-125 transition-transform duration-300 inline-block">{item.icon}</div>
-              <h4 className="text-[11px] font-black tracking-[0.2em] uppercase">{item.title}</h4>
-              <p className="text-[10px] text-gray-400 tracking-wider uppercase">{item.desc}</p>
-            </div>
-          ))}
+      {/* STORE BENEFITS */}
+      <section className="border-t border-zinc-200 bg-zinc-50">
+        <div className="mx-auto grid max-w-[1600px] grid-cols-2
+          gap-y-8 px-6 py-10 md:grid-cols-4 md:px-12 md:py-14">
+
+          {benefits.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <div
+                key={item.title}
+                className="flex flex-col items-center px-3 text-center"
+              >
+                <Icon
+                  size={27}
+                  strokeWidth={1.5}
+                  className="mb-3 text-zinc-800"
+                />
+
+                <h3 className="text-xs font-bold uppercase
+                  tracking-wider">
+                  {item.title}
+                </h3>
+
+                <p className="mt-1 text-xs text-zinc-500">
+                  {item.desc}
+                </p>
+              </div>
+            );
+          })}
         </div>
       </section>
     </div>

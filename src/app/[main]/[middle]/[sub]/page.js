@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams  } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import Navbar from "@/components/Navbar";
@@ -19,15 +19,19 @@ export default function SubCategoryPage() {
   const [loading, setLoading] = useState(true);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [activeFilters, setActiveFilters] = useState({ price: "all", color: "all" });
+  const searchParams = useSearchParams();
+
+const minPrice = searchParams.get("minPrice");
+const maxPrice = searchParams.get("maxPrice");
 
   useEffect(() => {
     async function fetchProducts() {
       try {
         setLoading(true);
         let url = `/api/products?main=${encodeURIComponent(main)}&sub=${encodeURIComponent(sub)}`;
-        if (middle && middle !== "collection" && middle !== "all") {
-          url += `&middle=${encodeURIComponent(middle)}`;
-        }
+       if (middle) {
+  url += `&middle=${encodeURIComponent(middle)}`;
+}
         const res = await fetch(url);
         const data = await res.json();
         setProducts(Array.isArray(data) ? data : []);
@@ -40,19 +44,52 @@ export default function SubCategoryPage() {
     if (main && sub) fetchProducts();
   }, [main, middle, sub]);
 
-  const filteredProducts = useMemo(() => {
-    let temp = [...products];
-    if (activeFilters.price !== "all") {
-      temp = temp.filter((p) => {
-        const price = p.variants?.[0]?.sizes?.[0]?.price ?? p.basePrice ?? 0;
-        if (activeFilters.price === "0-2000") return price <= 2000;
-        if (activeFilters.price === "2001-5000") return price > 2000 && price <= 5000;
-        if (activeFilters.price === "5000+") return price > 5000;
-        return true;
-      });
+const filteredProducts = useMemo(() => {
+  let temp = [...products];
+
+  // Product Finder Price Filter
+  temp = temp.filter((p) => {
+    const price = Number(
+      p.variants?.[0]?.sizes?.[0]?.price ??
+      p.basePrice ??
+      0
+    );
+
+    if (minPrice && price < Number(minPrice)) {
+      return false;
     }
-    return temp;
-  }, [products, activeFilters]);
+
+    if (maxPrice && price > Number(maxPrice)) {
+      return false;
+    }
+
+    return true;
+  });
+
+  // Existing Price Filter
+  if (activeFilters.price !== "all") {
+    temp = temp.filter((p) => {
+      const price = Number(
+        p.variants?.[0]?.sizes?.[0]?.price ??
+        p.basePrice ??
+        0
+      );
+
+      if (activeFilters.price === "0-2000")
+        return price <= 2000;
+
+      if (activeFilters.price === "2001-5000")
+        return price > 2000 && price <= 5000;
+
+      if (activeFilters.price === "5000+")
+        return price > 5000;
+
+      return true;
+    });
+  }
+
+  return temp;
+}, [products, activeFilters, minPrice, maxPrice]);
 
   return (
     <div className="min-h-screen bg-[#fafafa] text-black selection:bg-black selection:text-white overflow-x-hidden">

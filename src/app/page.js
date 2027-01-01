@@ -3,6 +3,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CartSidebar from "@/components/CartSidebar";
 import HomeClient from "@/components/HomeClient";
+import ShopTheLook from "@/components/ShopTheLook";
 export const dynamic = "force-dynamic";
 
 // 1. Database connection aur Model import karein
@@ -36,6 +37,7 @@ export default async function Home() {
     <div className="min-h-screen bg-white relative">
       <Navbar />
       <HomeClient products={products} />
+      
       <Footer />
       <CartSidebar />
     </div>
